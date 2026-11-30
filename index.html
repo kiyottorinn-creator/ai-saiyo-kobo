@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>求人原稿の点検と下書き｜明示13項目とNG表現を機械で当てる見本</title>
+<meta name="description" content="いま出している求人原稿を貼ると、職業安定法で明示が必要な13項目のどれが抜けているか、年齢・性別の書き方で止まる表現が何件あるかが出ます。会社カルテ1枚から求人原稿3種と応募者向けの文面7通も作れます。すべてブラウザの中だけで動き、外に送りません。">
+<style>
+:root{
+  --bg:#f6f8f7; --ink:#15231d; --line:#d7e0da; --card:#fff;
+  --mint:#1f9d7a; --mint-d:#15725a; --mint-l:#e8f6f1;
+  --warn:#b7791f; --warn-l:#fdf6e6; --stop:#b4332b; --stop-l:#fdeeec;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  line-height:1.75;font-size:16px}
+header{background:var(--mint-d);color:#fff;padding:22px 16px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+header h1{margin:0 0 6px;font-size:20px;line-height:1.5}
+header p{margin:0;font-size:13px;opacity:.92}
+main{padding:20px 0 64px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+h2{font-size:17px;margin:0 0 4px;border-left:5px solid var(--mint);padding-left:10px}
+.lead{font-size:13px;color:#5a6b63;margin:4px 0 14px}
+textarea{width:100%;min-height:150px;padding:11px;border:1px solid var(--line);border-radius:8px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.6;resize:vertical;background:#fcfdfc}
+button{background:var(--mint);color:#fff;border:0;border-radius:8px;padding:11px 20px;
+  font-size:15px;font-weight:700;cursor:pointer;margin:10px 8px 0 0}
+button:hover{background:var(--mint-d)}
+button.sub{background:#fff;color:var(--mint-d);border:1.5px solid var(--mint)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.out{margin-top:14px}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chip{border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;border:1.5px solid}
+.chip.ok{background:var(--mint-l);border-color:var(--mint);color:var(--mint-d)}
+.chip.ng{background:var(--stop-l);border-color:var(--stop);color:var(--stop)}
+.chip.kk{background:var(--warn-l);border-color:var(--warn);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0;table-layout:fixed}
+table.t13 col.c1{width:26%} table.t13 col.c2{width:30%} table.t13 col.c3{width:44%}
+table.t13 td{word-break:break-word;overflow-wrap:anywhere}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#eef3f0;font-weight:700;white-space:nowrap}
+td.ok{color:var(--mint-d);font-weight:700;white-space:nowrap}
+td.no{color:var(--stop);font-weight:700;white-space:nowrap}
+.item{border-left:4px solid var(--line);padding:9px 12px;margin:9px 0;background:#fafcfb;border-radius:0 7px 7px 0}
+.item.stop{border-color:var(--stop);background:var(--stop-l)}
+.item.kakunin{border-color:var(--warn);background:var(--warn-l)}
+.item.naoshi{border-color:#7a8b84}
+.item b{display:inline-block;font-size:13px;margin-bottom:2px}
+.item .why,.item .fix{font-size:13px;margin:3px 0}
+.item .fix{color:var(--mint-d)}
+.tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+.tag.stop{background:var(--stop);color:#fff}
+.tag.kakunin{background:var(--warn);color:#fff}
+.tag.naoshi{background:#7a8b84;color:#fff}
+pre.doc{background:#fbfcfb;border:1px solid var(--line);border-radius:8px;padding:12px;
+  font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:380px;overflow:auto;margin:8px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:#fbfcfb}
+summary{cursor:pointer;font-weight:700;font-size:14px}
+.note{font-size:12.5px;color:#5a6b63;background:#eef3f0;border-radius:8px;padding:11px 13px;margin:12px 0}
+footer{border-top:1px solid var(--line);padding:22px 0 44px;font-size:12.5px;color:#5a6b63}
+.mini{font-size:12px;color:#6b7a73}
+/* 表の中では折り返す（nowrap のままだと長い結果が隣の列にはみ出す） */
+table.t13 td.ok, table.t13 td.no{white-space:normal;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>求人原稿に「書かないといけない13項目」が入っているか、機械で数える見本</h1>
+    <p>いま出している原稿を貼るだけ。すべてこのページの中だけで動き、入力した内容は外に送りません。</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>1. いま出している求人原稿を点検する</h2>
+  <p class="lead">
+    求人サイトやハローワークに出している原稿、AIに書かせた原稿を、そのまま貼ってください。
+    2024年4月に追加された「業務内容・就業場所の変更の範囲」「更新の基準」まで見ます。
+  </p>
+  <textarea id="in1" spellcheck="false"></textarea>
+  <div class="row">
+    <button onclick="tenkenSuru()">13項目を点検する</button>
+    <button class="sub" onclick="sampleWarui()">よくある書き方を入れてみる</button>
+    <button class="sub" onclick="document.getElementById('in1').value=''">消す</button>
+    <label class="mini"><input type="checkbox" id="yuuki"> 期間の定めあり（契約社員・パートなど）</label>
+    <label class="mini"><input type="checkbox" id="haken"> 派遣労働者として雇う</label>
+  </div>
+  <div class="out" id="out1"></div>
+</section>
+
+<section>
+  <h2>2. 会社カルテ1枚から、求人原稿と応募者向けの文面を作る</h2>
+  <p class="lead">
+    中身は架空の会社です。数字や条件を自分の会社のものに書き換えて、下のボタンを押してください。
+    カルテ自体の点検（欠けている欄・数字の食い違い）も先に通します。
+  </p>
+  <textarea id="karte" spellcheck="false" style="min-height:230px"></textarea>
+  <div class="row">
+    <button onclick="karteTenken()">カルテを点検する</button>
+    <button onclick="tsukuru()">原稿と文面を作る</button>
+    <button class="sub" onclick="modosu()">元のカルテに戻す</button>
+  </div>
+  <div class="out" id="out2"></div>
+</section>
+
+<section>
+  <h2>3. 何を機械が決めて、何を自分で決めるのか</h2>
+  <table>
+    <tr><th>機械が決める</th><td>明示が必要な13項目がそろっているか／年齢・性別・間接差別で止まる言い方が入っていないか／「雇入れ直後」と「変更の範囲」の2つ書きがあるか／カルテの数字が食い違っていないか</td></tr>
+    <tr><th>AIに書かせる</th><td>カルテの事実を読ませる文にするところだけ（3つの文）。条件・数字・日付はAIに触らせません</td></tr>
+    <tr><th>自分で決める</th><td>年齢や性別の条件が例外に当たるか／給与の実額と按分／転勤の範囲／お見送りの判断。機械は止めるだけで、決めません</td></tr>
+  </table>
+  <div class="note">
+    <b>このページの限界をはっきり書きます。</b>
+    これは言葉の形を当てているだけの道具です。法令にあてはまるかどうかの判断はしていません。
+    辞書の根拠は厚生労働省の公開資料（下に出典）ですが、社労士や労働局の確認は受けていません。
+    「止まらなかった」ことは「適法」の意味にはなりません。最後は人と専門家が決めてください。
+  </div>
+</section>
+
+<footer class="wrap">
+  <p><b>辞書の出典</b></p>
+  <ul>
+    <li>明示が必要な項目: 厚生労働省「募集時などに明示すべき労働条件が追加されます！」（2024年4月1日施行 改正職業安定法施行規則）の「最低限明示しなければならない労働条件」の表</li>
+    <li>年齢の書き方: 厚生労働省「労働者の募集及び採用における年齢制限禁止の義務化に係るQ&amp;A」／労働施策総合推進法第9条・同法施行規則第1条の3第1項</li>
+    <li>性別・間接差別: 男女雇用機会均等法第5条・第7条・第8条</li>
+  </ul>
+  <p>職種名の言い換え表は、公開資料をもとに作った独自のものです。厚生労働省が公表した言い換え一覧ではありません。</p>
+  <p id="ver"></p>
+</footer>
+</main>
+
+<script src="ng_core.js"></script>
+<script src="tenken_core.js"></script>
+<script src="karte_core.js"></script>
+<script src="genko_core.js"></script>
+<script src="henshin_core.js"></script>
+<script>
+const KARTE_MOTO = {
+  "_よみかた": "会社カルテ。採用で何度も聞かれることを1枚にまとめたもの。中身は架空の会社です。",
+  "会社": {
+    "名称": "株式会社ミドリ金属加工",
+    "所在地": "埼玉県川口市領家3-12-7",
+    "設立": "1998年4月",
+    "社員数": 15,
+    "事業": "自動車部品の金属プレス加工と、小ロットの試作品製作",
+    "取引先の例": "一次下請けの部品メーカー2社と、試作を頼んでくる開発会社4社",
+    "受動喫煙防止措置": "屋内禁煙（屋外に喫煙所あり）",
+    "募集者の氏名または名称": "株式会社ミドリ金属加工"
+  },
+  "募集": {
+    "職種名": "製造スタッフ",
+    "雇用形態": "正社員",
+    "契約期間": { "期間の定め": "なし" },
+    "試用期間": { "あり": true, "期間": "3か月", "期間中の条件の違い": "月給18万円（試用期間中）" },
+    "業務内容_雇入れ直後": "金属プレス機の操作と、加工後の寸法検査",
+    "業務内容_変更の範囲": "製造部門の業務全般（出荷準備、設備の日常点検を含む）",
+    "就業場所_雇入れ直後": "本社工場（埼玉県川口市領家3-12-7）",
+    "就業場所_変更の範囲": "本社工場および川口市内の第二工場",
+    "就業時間": "8:30〜17:30",
+    "休憩時間": "12:00〜13:00（60分）",
+    "休日": "土曜、日曜、祝日（年末年始・夏季休暇あり・会社カレンダーによる）",
+    "時間外労働": { "あり": true, "月平均": "15時間" },
+    "賃金": {
+      "形態": "月給",
+      "基本給": "月給21万円〜26万円",
+      "固定残業代": { "あり": false },
+      "諸手当": "通勤手当（上限2万円）、資格手当（玉掛け・フォークリフト各5千円）",
+      "賞与": "年2回（昨年度実績 計2.4か月分）",
+      "昇給": "年1回（4月）"
+    },
+    "加入保険": "雇用保険、労災保険、厚生年金、健康保険",
+    "必要な経験": "不問",
+    "必要な資格": "不問（入社後に玉掛け・フォークリフトの取得費用を会社が負担）",
+    "選考の流れ": ["書類選考", "工場見学をかねた面接1回", "内定"],
+    "応募の窓口": "採用担当（総務）までメールまたは電話",
+    "連絡がつく時間": "平日9:00〜17:00"
+  },
+  "自社の素材": {
+    "できること": [
+      "試作品を図面1枚から3日で出せる体制がある",
+      "プレス機は2021年に2台を入れ替えていて、段取り替えの時間が短い",
+      "検査の記録を紙から表に移したので、前の人がどう直したかを後から見られる"
+    ],
+    "働き方の事実": [
+      "土日祝が休みで、年間休日は122日",
+      "繁忙期は3月と9月で、この2か月の残業が月平均25時間、それ以外は月平均10時間",
+      "社員15人のうち、未経験で入った人が9人"
+    ],
+    "正直に言う弱み": [
+      "工場は夏は暑い（スポットクーラーを5台入れたが、それでも暑い）",
+      "社員が少ないので、ひとりが複数の工程を見る",
+      "大企業のような研修制度はなく、教え方は先輩ごとに差がある"
+    ]
+  },
+  "書かないと決めた言葉": ["アットホーム", "やりがい", "家族のような", "夢を実現"]
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIME_NA = { stop:'止める', kakunin:'人が決める', naoshi:'直したほうがよい' };
+
+function modosu(){ document.getElementById('karte').value = JSON.stringify(KARTE_MOTO, null, 2); document.getElementById('out2').innerHTML=''; }
+modosu();
+
+function sampleWarui(){
+  document.getElementById('in1').value =
+"製造スタッフ募集！\n\n" +
+"アットホームな職場で幅広い業務をお任せします。\n" +
+"35歳未満の方歓迎。20代が中心の活気ある職場です。\n" +
+"体力に自信のある男性のみ募集します。\n" +
+"月収40万円も可能！やりがいのある仕事です。\n" +
+"残業ほぼなし。全国転勤可の方を優遇します。\n\n" +
+"月給25万円〜\n" +
+"勤務地：本社工場\n" +
+"お気軽にご応募ください。";
+  tenkenSuru();
+}
+
+function hyouTenken(r){
+  let h = '<table class="t13"><col class="c1"><col class="c2"><col class="c3">'
+        + '<tr><th>明示が必要な項目</th><th>結果</th><th>足りないときの書き方</th></tr>';
+  for (const x of r.kekka) {
+    h += `<tr><td>${esc(x.na)}</td>`;
+    h += x.ok ? '<td class="ok">入っている</td>' : `<td class="no">${esc(x.kake.join('／'))}</td>`;
+    h += x.ok ? '<td class="mini">—</td>' : `<td class="mini">${esc(x.rei)}</td></tr>`;
+  }
+  return h + '</table>';
+}
+
+function listNg(deta){
+  if (!deta.length) return '<p>辞書に当たった言い方はありませんでした。<span class="mini">（辞書が知らない言い方は見ていません）</span></p>';
+  const jun = { stop:0, kakunin:1, naoshi:2 };
+  return deta.slice().sort((a,b)=>jun[a.kime]-jun[b.kime]).map(d =>
+    `<div class="item ${d.kime}">
+      <b><span class="tag ${d.kime}">${KIME_NA[d.kime]}</span>${esc(d.id)}　「${esc(d.atta)}」</b>
+      <div class="why">${esc(d.riyuu)}</div>
+      <div class="fix">直し方: ${esc(d.naosu)}</div>
+     </div>`).join('');
+}
+
+function chips(r, n){
+  const c = [];
+  c.push(`<span class="chip ${r.tsuuka===r.zenbu?'ok':'ng'}">明示 ${r.tsuuka}/${r.zenbu}項目</span>`);
+  c.push(`<span class="chip ${n.stop?'ng':'ok'}">止める ${n.stop}件</span>`);
+  c.push(`<span class="chip ${n.kakunin?'kk':'ok'}">人が決める ${n.kakunin}件</span>`);
+  c.push(`<span class="chip ok">直したほうがよい ${n.naoshi}件</span>`);
+  return `<div class="score">${c.join('')}</div>`;
+}
+
+function tenkenSuru(){
+  const t = document.getElementById('in1').value;
+  const o = document.getElementById('out1');
+  if (!t.trim()) { o.innerHTML = '<p>原稿を貼ってから押してください。</p>'; return; }
+  const joken = { yuuki: document.getElementById('yuuki').checked, haken: document.getElementById('haken').checked };
+  const r = TenkenCore.tenken(t, joken);
+  const d = NgCore.sagasu(t);
+  const n = NgCore.kensuu(d);
+  o.innerHTML = chips(r, n) + hyouTenken(r)
+    + '<h3 style="font-size:15px;margin:16px 0 4px">書き方で当たったもの</h3>' + listNg(d)
+    + `<p class="mini">原稿の字数（空白を除く）: ${t.replace(/\s/g,'').length}字</p>`;
+}
+
+function karteTenken(){
+  const o = document.getElementById('out2');
+  let k;
+  try { k = JSON.parse(document.getElementById('karte').value); }
+  catch (e) { o.innerHTML = '<p class="no">カルテの形が崩れています（JSONとして読めません）。カンマや括弧を確認してください。</p>'; return; }
+  const r = KarteCore.tenken(k);
+  let h = `<div class="score">
+    <span class="chip ${r.kazu.kake?'ng':'ok'}">欠けている欄 ${r.kazu.kake}件</span>
+    <span class="chip ${r.kazu.mujun?'ng':'ok'}">数字の食い違い ${r.kazu.mujun}件</span>
+    <span class="chip ${r.kazu.kakunin?'kk':'ok'}">人が決める ${r.kazu.kakunin}件</span></div>`;
+  if (r.kake.length) h += '<div class="item stop"><b>欠けている欄</b><div class="why">' + r.kake.map(esc).join('<br>') + '</div></div>';
+  for (const m of r.mujun) h += `<div class="item stop"><b>食い違い: ${esc(m.doko)}</b><div class="why">${esc(m.naka)}</div><div class="fix">直し方: ${esc(m.naosu)}</div></div>`;
+  for (const m of r.kakunin) h += `<div class="item kakunin"><b><span class="tag kakunin">人が決める</span>${esc(m.doko)}</b><div class="why">${esc(m.naka)}</div><div class="fix">${esc(m.naosu)}</div></div>`;
+  if (!r.kake.length && !r.mujun.length && !r.kakunin.length) h += '<p>カルテの点検では止まりませんでした。</p>';
+  o.innerHTML = h;
+}
+
+function tsukuru(){
+  const o = document.getElementById('out2');
+  let k;
+  try { k = JSON.parse(document.getElementById('karte').value); }
+  catch (e) { o.innerHTML = '<p class="no">カルテの形が崩れています（JSONとして読めません）。</p>'; return; }
+  const kt = KarteCore.tenken(k);
+  if (kt.kake.length) { karteTenken(); return; }
+
+  const t0 = performance.now();
+  const kijun = new Date();
+  const kyou = GenkoCore.hi(kijun);
+  // 読ませる文はAIが書く部分です。このページではAIを呼ばないので、カルテの事実をそのまま並べています
+  const yomase = {
+    shigoto: `${k.募集.業務内容_雇入れ直後}から始めていただきます。` + (k.自社の素材?.できること||[]).map(x=>x+'。').join(''),
+    ichinichi: (k.自社の素材?.働き方の事実||[]).map(x=>x+'。').join(''),
+    mijikai: `${k.会社.事業}をしている社員${k.会社.社員数}人の会社です。${k.募集.職種名}を募集しています。`,
+  };
+  const genko = {
+    'ハローワーク求人票に写す形': GenkoCore.hellowork(k, kyou),
+    '求人サイト向け': GenkoCore.site(k, kyou, yomase),
+    '自社サイト向け': GenkoCore.jisha(k, kyou, yomase),
+  };
+  const oubo = { 氏名:'田中 一郎', 担当者:'採用担当', kettei:'（番号の返信を受けてから入ります）', riyuu_scout:'登録情報を見てご連絡しました' };
+  const joken = { haken: k.募集.雇用形態==='派遣労働者', yuuki: k.募集.契約期間['期間の定め']!=='なし' };
+
+  let h = '', stopG = 0, kakuG = 0, ok13 = 0;
+  let blocks = '';
+  for (const [na, v] of Object.entries(genko)) {
+    const r = TenkenCore.tenken(v, joken);
+    const d = NgCore.sagasu(v), n = NgCore.kensuu(d);
+    stopG += n.stop; kakuG += n.kakunin;
+    if (r.tsuuka === r.zenbu) ok13++;
+    blocks += `<details><summary>${esc(na)}　／　明示 ${r.tsuuka}/${r.zenbu}　／　止める ${n.stop}件　／　${v.replace(/\s/g,'').length}字</summary>
+      <pre class="doc">${esc(v)}</pre>${d.length?listNg(d):''}</details>`;
+  }
+  let mails = 0;
+  for (const s of HenshinCore.SHURUI) {
+    const b = HenshinCore.bunmen(s, k, oubo, kijun, {});
+    const zen = `件名: ${b.kenmei}\n\n${b.honbun}`;
+    const d = NgCore.sagasu(zen), n = NgCore.kensuu(d);
+    stopG += n.stop; kakuG += n.kakunin; mails++;
+    blocks += `<details><summary>文面: ${esc(s)}　／　止める ${n.stop}件　／　${b.honbun.replace(/\s/g,'').length}字</summary>
+      <pre class="doc">${esc(zen)}</pre>${d.length?listNg(d):''}</details>`;
+  }
+  const ms = Math.round(performance.now() - t0);
+
+  h += `<div class="score">
+    <span class="chip ok">出した文書 ${Object.keys(genko).length + mails}本</span>
+    <span class="chip ${ok13===3?'ok':'ng'}">13項目そろった原稿 ${ok13}/3本</span>
+    <span class="chip ${stopG?'ng':'ok'}">止める ${stopG}件</span>
+    <span class="chip ${(kakuG+kt.kazu.mujun+kt.kazu.kakunin)?'kk':'ok'}">人が決める ${kakuG + kt.kazu.mujun + kt.kazu.kakunin}件</span>
+    <span class="chip ok">${ms}ms</span></div>`;
+  h += `<p class="mini">このページは読ませる文をカルテからそのまま並べています。手元の工房ではこの3つの文だけをAIに書かせ、戻ってきた文をもう一度この辞書に通します。</p>`;
+  for (const m of kt.mujun) h += `<div class="item stop"><b>カルテの食い違い: ${esc(m.doko)}</b><div class="why">${esc(m.naka)}</div><div class="fix">直し方: ${esc(m.naosu)}</div></div>`;
+  for (const m of kt.kakunin) h += `<div class="item kakunin"><b><span class="tag kakunin">人が決める</span>${esc(m.doko)}</b><div class="why">${esc(m.naka)}</div><div class="fix">${esc(m.naosu)}</div></div>`;
+  o.innerHTML = h + blocks;
+}
+
+document.getElementById('ver').textContent =
+  '辞書の件数: 書き方 ' + NgCore.JISHO.length + '件 / 明示項目 ' + (TenkenCore.KOUMOKU.length) + '項目 / 文面 ' + HenshinCore.SHURUI.length + '種（外部への通信はありません）';
+</script>
+</body>
+</html>
